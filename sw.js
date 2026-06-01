@@ -1,9 +1,9 @@
-const CACHE_NAME = 'dash-delivery-v1';
+const CACHE_NAME = 'dash-delivery-v2'; // Versão atualizada para forçar novo cache
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  // O Chart.js via CDN
+  './logo.png', // Adicionado o logo ao cache
   'https://cdn.jsdelivr.net/npm/chart.js'
 ];
 
@@ -38,7 +38,6 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request)
       .then(response => {
-        // Retorna do cache se encontrar, senão busca na rede
         return response || fetch(event.request);
       })
   );
