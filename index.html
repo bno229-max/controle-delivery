@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financeiro Delivery</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* Tema Claro */
+            --bg-main: #ffffff;
+            --panel-bg: rgba(255, 255, 255, 0.6);
+            --panel-border: rgba(0, 0, 0, 0.08);
+            --text-light: #1e293b;
+            --text-muted: #64748b;
+            --neon-green: #10b981;
+            --neon-red: #f43f5e;
+            --neon-blue: #3b82f6;
+            --neon-purple: #8b5cf6;
+            
+            /* Cores dos Canais */
+            --cor-keeta: #166534; 
+            --cor-ifood: #ea1d2c; 
+            --cor-99foods: #facc15; 
+            --cor-wpp: #25d366; 
+            --cor-outras: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            padding: 20px;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.05), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.05), transparent 40%);
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            flex-grow: 1;
+        }
+
+        /* Efeito Glassmorphism Claro */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+
+        /* KPIs - 7 colunas */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 1200px) {
+            .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+
+        .kpi-card {
+            text-align: center;
+            transition: transform 0.3s ease;
+            padding: 15px 10px; 
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .kpi-title {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .kpi-green { color: var(--neon-green); }
+        .kpi-red { color: var(--neon-red); }
+        .kpi-blue { color: var(--neon-blue); }
+
+        /* Filtro de Data */
+        .filter-area {
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            padding: 16px 24px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .filter-area .input-group { margin-bottom: 0; flex: 1; }
+        
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .filter-actions button {
+            margin-top: 0;
+            width: auto;
+            padding: 10px 20px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+        }
+        .btn-outline:hover {
+            background: var(--text-muted);
+            color: white;
+        }
+
+        /* Paineis Dropdown (Details/Summary) */
+        details > summary {
+            list-style: none;
+            cursor: pointer;
+            outline: none;
+            user-select: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none; 
+        }
+
+        .summary-title-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-light);
+        }
+        .summary-title-center h3 {
+            margin: 0;
+            border: none;
+            padding: 0;
+            font-size: 1.2rem;
+        }
+
+        .summary-title-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--text-light);
+        }
+
+        .seta-icon {
+            display: inline-block;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            transition: transform 0.3s ease;
+        }
+        details:not([open]) .seta-icon {
+            transform: rotate(-90deg); 
+        }
+
+        details[open] > .summary-title-center {
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        details[open] > .summary-title-between {
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        /* Gráficos em Grade 2x2 */
+        .charts-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .chart-box {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-title {
+            text-align: center;
+            font-size: 1rem;
+            color: var(--text-light);
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        /* Formulários Horizontalizados (Lado a Lado) */
+        .forms-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        
+        .forms-area .glass-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .forms-area .glass-panel .btn-primary {
+            margin-top: auto;
+        }
+
+        @media (max-width: 900px) {
+            .charts-area, .forms-area, .filter-area { flex-direction: column; grid-template-columns: 1fr; }
+            .filter-area { align-items: stretch; }
+            .forms-area .glass-panel .btn-primary { margin-top: 20px; }
+        }
+
+        /* Inputs */
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            color: var(--text-light);
+            outline: none;
+            transition: border 0.3s, box-shadow 0.3s;
+            font-size: 0.95rem;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.4);
+            transform: scale(1.02);
+        }
+
+        /* Histórico Itens */
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 10px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .history-item .info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .history-item .actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-delete {
+            background: var(--neon-red);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 0;
+            width: auto;
+        }
+        .btn-delete:hover {
+            background: #e11d48;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+        }
+        .badge.receita { background: var(--neon-blue); }
+        .badge.despesa { background: var(--neon-red); }
+
+        /* Botão Discreto */
+        .btn-discrete {
+            width: auto;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-decoration: underline;
+            padding: 0;
+            margin: 10px auto 0 auto;
+            display: block;
+            font-weight: normal;
+        }
+
+        .btn-discrete:hover {
+            color: var(--neon-red);
+            transform: none;
+        }
+
+        h3 {
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 10px;
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        /* Notificação */
+        #toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--neon-green);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 1000;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Dashboard Financeiro Delivery</h1>
+        <p style="color: var(--text-muted); margin-top: 5px;">Análise de Indicadores de Receitas e Despesas</p>
+    </div>
+
+    <div class="container">
+        <div class="kpi-grid">
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Fat. Bruto</div>
+                <div class="kpi-value kpi-blue" id="kpiFaturamento">R$ 0,00</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Receita Líquida</div>
+                <div class="kpi-value kpi-blue" id="kpiReceita">R$ 0,00</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Custo Plataforma</div>
+                <div class="kpi-value kpi-red" id="kpiTaxaPlat">0,0%</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Despesas Totais</div>
+                <div class="kpi-value kpi-red" id="kpiDespesas">R$ 0,00</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Lucro Líquido</div>
+                <div class="kpi-value kpi-green" id="kpiLucro">R$ 0,00</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Margem Líquida</div>
+                <div class="kpi-value kpi-green" id="kpiMargem">0,0%</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="kpi-title">Pedidos</div>
+                <div class="kpi-value kpi-green" id="kpiPedidos">0</div>
+            </div>
+        </div>
+
+        <div class="filter-area">
+            <div class="input-group">
+                <label>Data Inicial</label>
+                <input type="date" id="filtroInicio">
+            </div>
+            <div class="input-group">
+                <label>Data Final</label>
+                <input type="date" id="filtroFim">
+            </div>
+            <div class="filter-actions">
+                <button class="btn-primary" onclick="atualizarDashboard()">Filtrar</button>
+                <button class="btn-outline" onclick="limparFiltro()">Limpar</button>
+            </div>
+        </div>
+
+        <details class="glass-panel" open>
+            <summary class="summary-title-center">
+                <h3>Visualização Macro e Inteligência</h3>
+                <span class="seta-icon">▼</span>
+            </summary>
+            
+            <div class="charts-area">
+                <div class="chart-box">
+                    <div class="chart-title">Evolução Diária (Receitas x Despesas)</div>
+                    <div class="chart-container">
+                        <canvas id="chartEvolucao"></canvas>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">Receita por Canal</div>
+                    <div class="chart-container">
+                        <canvas id="chartCanais"></canvas>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">Volume vs Faturamento (Diário)</div>
+                    <div class="chart-container">
+                        <canvas id="chartMisto"></canvas>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">Distribuição de Despesas</div>
+                    <div class="chart-container">
+                        <canvas id="chartDespesas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <div class="forms-area">
+            
+            <div class="glass-panel">
+                <h3>Lançar Nova Receita</h3>
+                <div class="input-group">
+                    <label>Canal de Venda</label>
+                    <select id="vendaCanal">
+                        <option value="Keeta">Keeta</option>
+                        <option value="Ifood">Ifood</option>
+                        <option value="99 foods">99 foods</option>
+                        <option value="WhatsApp">WhatsApp</option>
+                        <option value="Outras Receitas">Outras Receitas</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label>Faturamento Bruto (R$)</label>
+                    <input type="number" id="vendaFaturamento" placeholder="0.00" step="0.01" min="0">
+                </div>
+
+                <div class="input-group" style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label>Receita Líquida (R$)</label>
+                        <input type="number" id="vendaValor" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Qtd. Pedidos</label>
+                        <input type="number" id="vendaQtd" placeholder="Ex: 5 (Opcional)" min="0">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Data</label>
+                    <input type="date" id="vendaData">
+                </div>
+                <button class="btn-primary" onclick="salvarRegistro('receita')">Registrar Receita</button>
+            </div>
+
+            <div class="glass-panel">
+                <h3>Lançar Nova Despesa</h3>
+                <div class="input-group">
+                    <label>Categoria da Despesa</label>
+                    <select id="despDesc">
+                        <option value="Boletos Forn.">Boletos Forn.</option>
+                        <option value="Condominio">Condomínio</option>
+                        <option value="Luz">Luz</option>
+                        <option value="Internet">Internet</option>
+                        <option value="Gás">Gás</option>
+                        <option value="Apartamento">Apartamento</option>
+                        <option value="Consumo Diário">Consumo Diário</option>
+                        <option value="Outras despesas">Outras despesas</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Valor (R$)</label>
+                    <input type="number" id="despValor" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Data</label>
+                    <input type="date" id="despData">
+                </div>
+                <button class="btn-primary" onclick="salvarRegistro('despesa')">Registrar Despesa</button>
+            </div>
+
+        </div>
+
+        <details class="glass-panel" style="background: #f8fafc; padding: 20px;">
+            <summary class="summary-title-between">
+                Ver Histórico de Lançamentos 
+                <span class="seta-icon">▼</span>
+            </summary>
+            <div class="history-list" id="historicoLista">
+                </div>
+            <button class="btn-discrete" onclick="limparDados()" style="margin-top: 20px;">Apagar todo o histórico de dados locais</button>
+        </details>
+        
+    </div>
+
+    <div id="toast">Sucesso!</div>
+
+    <script>
+        // ==========================================
+        // DADOS LOCAIS
+        // ==========================================
+        let biData = JSON.parse(localStorage.getItem('biFinanceiroData')) || { vendas: [], despesas: [] };
+
+        let chartEvolucaoObj = null;
+        let chartCanaisObj = null;
+        let chartDespesasObj = null;
+        let chartMistoObj = null;
+
+        const coresCanais = { 'Keeta': '#166534', 'Ifood': '#ea1d2c', '99 foods': '#facc15', 'WhatsApp': '#25d366', 'Outras Receitas': '#3b82f6' };
+        const coresDespesas = ['#f43f5e', '#8b5cf6', '#3b82f6', '#f97316', '#14b8a6', '#d946ef', '#64748b', '#22c55e'];
+        const formatBR = (valor) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.opacity = 1;
+            setTimeout(() => toast.style.opacity = 0, 3000);
+        }
+
+        const formatDataCurta = (dataStr) => {
+            if(!dataStr) return '';
+            const partes = dataStr.split('-');
+            return `${partes[2]}/${partes[1]}`;
+        };
+
+        const formatDataCompleta = (dataStr) => {
+            if(!dataStr) return '';
+            const partes = dataStr.split('-');
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        };
+
+        // ==========================================
+        // FUNÇÕES DE AÇÕES DOS BOTÕES E HISTÓRICO
+        // ==========================================
+        function limparFiltro() {
+            document.getElementById('filtroInicio').value = '';
+            document.getElementById('filtroFim').value = '';
+            atualizarDashboard();
+        }
+
+        function salvarRegistro(tipo) {
+            if (tipo === 'receita') {
+                const canal = document.getElementById('vendaCanal').value;
+                const faturamento = parseFloat(document.getElementById('vendaFaturamento').value);
+                const valorLiquido = parseFloat(document.getElementById('vendaValor').value);
+                
+                const qtd = parseInt(document.getElementById('vendaQtd').value, 10) || 0;
+                let data = document.getElementById('vendaData').value;
+                if(!data) data = new Date().toISOString().split('T')[0];
+                
+                // Validações
+                if (isNaN(faturamento) || isNaN(valorLiquido)) return alert("Preencha o faturamento bruto e a receita líquida.");
+                if (valorLiquido > faturamento) return alert("A receita líquida não pode ser maior que o faturamento bruto.");
+                
+                biData.vendas.push({ 
+                    descricao: `Venda via ${canal}`, 
+                    faturamento: faturamento, 
+                    valor: valorLiquido, 
+                    pedidos: qtd, 
+                    canal: canal, 
+                    data: data 
+                });
+                
+                document.getElementById('vendaFaturamento').value = '';
+                document.getElementById('vendaValor').value = '';
+                document.getElementById('vendaQtd').value = '';
+            } else if (tipo === 'despesa') {
+                const desc = document.getElementById('despDesc').value;
+                const valor = parseFloat(document.getElementById('despValor').value);
+                let data = document.getElementById('despData').value;
+                if(!data) data = new Date().toISOString().split('T')[0];
+                
+                if (isNaN(valor)) return alert("Preencha o valor da despesa.");
+                
+                biData.despesas.push({ descricao: desc, valor: valor, data: data });
+                document.getElementById('despValor').value = '';
+            }
+            localStorage.setItem('biFinanceiroData', JSON.stringify(biData));
+            mostrarToast("Registro adicionado!");
+            atualizarDashboard();
+        }
+
+        function excluirRegistro(tipo, indexOriginal) {
+            if(confirm("Deseja realmente excluir este lançamento?")) {
+                if (tipo === 'receita') {
+                    biData.vendas.splice(indexOriginal, 1);
+                } else if (tipo === 'despesa') {
+                    biData.despesas.splice(indexOriginal, 1);
+                }
+                localStorage.setItem('biFinanceiroData', JSON.stringify(biData));
+                atualizarDashboard();
+                mostrarToast("Lançamento excluído com sucesso.");
+            }
+        }
+
+        function limparDados() {
+            if(confirm("Deseja realmente apagar todo o histórico de lançamentos? Esta ação não pode ser desfeita.")) {
+                biData = { vendas: [], despesas: [] };
+                localStorage.setItem('biFinanceiroData', JSON.stringify(biData));
+                atualizarDashboard();
+                mostrarToast("Dados resetados.");
+            }
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DO HISTÓRICO
+        // ==========================================
+        function renderizarHistorico() {
+            const container = document.getElementById('historicoLista');
+            container.innerHTML = '';
+            
+            let todosRegistros = [];
+            
+            biData.vendas.forEach((v, index) => {
+                todosRegistros.push({ ...v, tipo: 'receita', indexOriginal: index });
+            });
+            biData.despesas.forEach((d, index) => {
+                todosRegistros.push({ ...d, tipo: 'despesa', indexOriginal: index });
+            });
+            
+            todosRegistros.sort((a, b) => new Date(b.data) - new Date(a.data));
+            
+            if (todosRegistros.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px 0;">Nenhum lançamento encontrado.</p>';
+                return;
+            }
+            
+            todosRegistros.forEach(reg => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                
+                const dataStr = formatDataCompleta(reg.data);
+                const badgeClass = reg.tipo === 'receita' ? 'badge receita' : 'badge despesa';
+                const textoTipo = reg.tipo === 'receita' ? 'Receita' : 'Despesa';
+                const corValor = reg.tipo === 'receita' ? 'var(--neon-green)' : 'var(--neon-red)';
+                const sinal = reg.tipo === 'receita' ? '+' : '-';
+
+                let detalheFaturamento = '';
+                if(reg.tipo === 'receita' && reg.faturamento) {
+                    detalheFaturamento = ` | Fat. Bruto: ${formatBR(reg.faturamento)}`;
+                }
+
+                item.innerHTML = `
+                    <div class="info">
+                        <span style="font-weight: 600; color: var(--text-light); font-size: 1rem;">${reg.descricao}</span>
+                        <span style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">
+                            ${dataStr} &bull; <span class="${badgeClass}">${textoTipo}</span>${detalheFaturamento}
+                        </span>
+                    </div>
+                    <div class="actions">
+                        <span style="font-weight: bold; font-size: 1.1rem; color: ${corValor}">${sinal} ${formatBR(reg.valor)}</span>
+                        <button class="btn-delete" onclick="excluirRegistro('${reg.tipo}', ${reg.indexOriginal})">Excluir</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // ==========================================
+        // LÓGICA PRINCIPAL DO DASHBOARD
+        // ==========================================
+        function atualizarDashboard() {
+            renderizarHistorico();
+
+            const dataInicio = document.getElementById('filtroInicio').value;
+            const dataFim = document.getElementById('filtroFim').value;
+
+            let vendasFiltradas = biData.vendas;
+            let despesasFiltradas = biData.despesas;
+
+            if (dataInicio && dataFim) {
+                if (dataInicio > dataFim) return alert("A data inicial não pode ser maior que a final.");
+                vendasFiltradas = vendasFiltradas.filter(v => v.data >= dataInicio && v.data <= dataFim);
+                despesasFiltradas = despesasFiltradas.filter(d => d.data >= dataInicio && d.data <= dataFim);
+            }
+
+            // 1. Atualizar KPIs
+            const totalReceitaLiquida = vendasFiltradas.reduce((acc, curr) => acc + curr.valor, 0);
+            const totalFaturamento = vendasFiltradas.reduce((acc, curr) => acc + (curr.faturamento || curr.valor), 0);
+            
+            const totalDespesas = despesasFiltradas.reduce((acc, curr) => acc + curr.valor, 0);
+            const lucroLiquido = totalReceitaLiquida - totalDespesas;
+            const totalPedidos = vendasFiltradas.reduce((acc, curr) => acc + curr.pedidos, 0);
+            
+            const margemLiquida = totalReceitaLiquida > 0 ? (lucroLiquido / totalReceitaLiquida) * 100 : 0;
+            const taxaPlataforma = totalFaturamento > 0 ? ((totalFaturamento - totalReceitaLiquida) / totalFaturamento) * 100 : 0;
+
+            document.getElementById('kpiFaturamento').innerText = formatBR(totalFaturamento);
+            document.getElementById('kpiReceita').innerText = formatBR(totalReceitaLiquida);
+            document.getElementById('kpiTaxaPlat').innerText = taxaPlataforma.toFixed(1).replace('.', ',') + '%';
+            document.getElementById('kpiDespesas').innerText = formatBR(totalDespesas);
+            document.getElementById('kpiLucro').innerText = formatBR(lucroLiquido);
+            document.getElementById('kpiMargem').innerText = margemLiquida.toFixed(1).replace('.', ',') + '%';
+            document.getElementById('kpiPedidos').innerText = totalPedidos;
+
+            const lucroEl = document.getElementById('kpiLucro');
+            lucroEl.className = lucroLiquido < 0 ? 'kpi-value kpi-red' : 'kpi-value kpi-green';
+
+            const margemEl = document.getElementById('kpiMargem');
+            if (margemLiquida < 0) {
+                margemEl.className = 'kpi-value kpi-red';
+            } else if (margemLiquida > 0) {
+                margemEl.className = 'kpi-value kpi-green';
+            } else {
+                margemEl.className = 'kpi-value'; 
+            }
+
+            Chart.defaults.color = '#475569';
+            Chart.defaults.font.family = "'Segoe UI', Roboto, sans-serif";
+
+            // ---------------------------------------------------------
+            // GRÁFICOS 1 E 3 (Séries Temporais)
+            // ---------------------------------------------------------
+            const datasSet = new Set([...vendasFiltradas.map(v => v.data), ...despesasFiltradas.map(d => d.data)]);
+            const datasOrdenadas = Array.from(datasSet).sort();
+            
+            const labelsDatas = datasOrdenadas.map(formatDataCurta);
+            const dadosReceitaDia = [];
+            const dadosDespesaDia = [];
+            const dadosVolumeDia = [];
+
+            datasOrdenadas.forEach(data => {
+                const recDia = vendasFiltradas.filter(v => v.data === data).reduce((a, b) => a + b.valor, 0);
+                const despDia = despesasFiltradas.filter(d => d.data === data).reduce((a, b) => a + b.valor, 0);
+                const volDia = vendasFiltradas.filter(v => v.data === data).reduce((a, b) => a + b.pedidos, 0);
+                
+                dadosReceitaDia.push(recDia);
+                dadosDespesaDia.push(despDia);
+                dadosVolumeDia.push(volDia);
+            });
+
+            if(chartEvolucaoObj) chartEvolucaoObj.destroy();
+            chartEvolucaoObj = new Chart(document.getElementById('chartEvolucao'), {
+                type: 'line',
+                data: {
+                    labels: labelsDatas.length ? labelsDatas : ['Sem Dados'],
+                    datasets: [
+                        { label: 'Receita Líquida', data: dadosReceitaDia.length ? dadosReceitaDia : [0], borderColor: 'rgba(59, 130, 246, 1)', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.4, fill: true, borderWidth: 2 },
+                        { label: 'Despesas', data: dadosDespesaDia.length ? dadosDespesaDia : [0], borderColor: 'rgba(244, 63, 94, 1)', backgroundColor: 'rgba(244, 63, 94, 0.1)', tension: 0.4, fill: true, borderWidth: 2 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }, x: { grid: { display: false } } } }
+            });
+
+            if(chartMistoObj) chartMistoObj.destroy();
+            chartMistoObj = new Chart(document.getElementById('chartMisto'), {
+                type: 'bar',
+                data: {
+                    labels: labelsDatas.length ? labelsDatas : ['Sem Dados'],
+                    datasets: [
+                        { type: 'line', label: 'Receita Líquida (R$)', data: dadosReceitaDia.length ? dadosReceitaDia : [0], borderColor: '#8b5cf6', backgroundColor: '#8b5cf6', borderWidth: 2, tension: 0.3, yAxisID: 'yFaturamento' },
+                        { type: 'bar', label: 'Qtd. Pedidos', data: dadosVolumeDia.length ? dadosVolumeDia : [0], backgroundColor: 'rgba(16, 185, 129, 0.7)', borderRadius: 4, yAxisID: 'yVolume' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        yFaturamento: { type: 'linear', display: true, position: 'left', grid: { color: 'rgba(0,0,0,0.05)' } },
+                        yVolume: { type: 'linear', display: true, position: 'right', grid: { display: false }, beginAtZero: true }
+                    }
+                }
+            });
+
+            // ---------------------------------------------------------
+            // GRÁFICOS 2 E 4 (Roscas)
+            // ---------------------------------------------------------
+            const canaisMap = {};
+            vendasFiltradas.forEach(v => { canaisMap[v.canal] = (canaisMap[v.canal] || 0) + v.valor; });
+            const labelsCanais = Object.keys(canaisMap);
+            const dataCanais = Object.values(canaisMap);
+            const bgCanais = labelsCanais.map(canal => coresCanais[canal] || '#94a3b8');
+
+            if(chartCanaisObj) chartCanaisObj.destroy();
+            chartCanaisObj = new Chart(document.getElementById('chartCanais'), {
+                type: 'doughnut',
+                data: { labels: labelsCanais.length ? labelsCanais : ['Sem dados'], datasets: [{ data: dataCanais.length ? dataCanais : [1], backgroundColor: dataCanais.length ? bgCanais : ['#e2e8f0'], borderWidth: 0, hoverOffset: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '65%' }
+            });
+
+            const despesasMap = {};
+            despesasFiltradas.forEach(d => { despesasMap[d.descricao] = (despesasMap[d.descricao] || 0) + d.valor; });
+            const labelsDespesas = Object.keys(despesasMap);
+            const dataDespesas = Object.values(despesasMap);
+
+            if(chartDespesasObj) chartDespesasObj.destroy();
+            chartDespesasObj = new Chart(document.getElementById('chartDespesas'), {
+                type: 'doughnut',
+                data: { labels: labelsDespesas.length ? labelsDespesas : ['Sem dados'], datasets: [{ data: dataDespesas.length ? dataDespesas : [1], backgroundColor: dataDespesas.length ? coresDespesas.slice(0, labelsDespesas.length) : ['#e2e8f0'], borderWidth: 0, hoverOffset: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '65%' }
+            });
+        }
+
+        // ==========================================
+        // REGISTRO DO SERVICE WORKER (PWA)
+        // ==========================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registrado com sucesso:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Falha ao registrar o ServiceWorker:', error);
+                    });
+            });
+        }
+
+        window.onload = atualizarDashboard;
+    </script>
+</body>
+</html>
